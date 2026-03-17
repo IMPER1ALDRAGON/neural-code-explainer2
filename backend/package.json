@@ -1,0 +1,22 @@
+{
+  "name": "neural-code-explainer-backend",
+  "version": "1.0.0",
+  "description": "Backend API for the Neural Code Explainer with AI Chatbot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
+    "express": "^4.18.2"
+  },
+  "keywords": [
+    "nndl",
+    "code-explainer",
+    "tensorflow"
+  ],
+  "author": "",
+  "license": "MIT"
+}

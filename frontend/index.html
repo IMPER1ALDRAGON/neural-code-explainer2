@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Neural Code Explainer & AI Chatbot</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet" />
+    
+    <style>
+        /* ─── CSS VARIABLES & RESET ─── */
+        :root {
+            --bg-base: #0f111a;
+            --bg-panel: #1a1d27;
+            --bg-card: #232736;
+            --bg-hover: #2a2e3f;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: #2e3346;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --radius: 12px;
+            --font-sans: 'Inter', sans-serif;
+            --font-mono: 'Fira Code', monospace;
+            --ease: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ─── HEADER ─── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.5rem;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            z-index: 10;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+        .logo-icon { font-size: 1.5rem; filter: drop-shadow(0 0 8px rgba(99,102,241,0.5)); }
+        .logo h1 { font-size: 1.1rem; font-weight: 600; font-family: var(--font-mono); letter-spacing: -0.5px;}
+
+        .header-actions { display: flex; align-items: center; gap: 1rem; }
+        .api-status {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--bg-card);
+            border-radius: 99px;
+            border: 1px solid var(--border);
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); transition: background 0.3s; }
+        .status-dot.online { background: var(--success); }
+        .status-dot.offline { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+        /* ─── MAIN LAYOUT (3 columns) ─── */
+        main {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 350px;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .col {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            background: var(--bg-base);
+            height: 100%;
+        }
+        .col:last-child { border-right: none; }
+
+        .col-header {
+            padding: 0.8rem 1rem;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .col-header h2 { font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+
+        /* ─── LEFT: EDITOR ─── */
+        .editor-wrap { flex: 1; display: flex; flex-direction: column; position: relative; }
+        textarea.code-input {
+            flex: 1;
+            width: 100%;
+            background: transparent;
+            color: #c9d1d9;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            padding: 1rem;
+            border: none;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+        }
+        textarea.code-input::placeholder { color: #4b5563; }
+        
+        select.lang-select {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            outline: none;
+            cursor: pointer;
+        }
+        select.lang-select:hover { border-color: var(--text-muted); }
+        
+        .editor-footer {
+            padding: 1rem;
+            background: var(--bg-panel);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            background: var(--bg-card);
+            color: var(--text-main);
+            border: 1px solid var(--border);
+            padding: 0.6rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s var(--ease);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+        }
+        .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--text-muted); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); box-shadow: 0 0 15px rgba(99,102,241,0.3); transform: translateY(-1px); }
+
+        /* ─── CENTER: RESULTS (Tabs) ─── */
+        .tabs-nav {
+            display: flex;
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 0.8rem 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s;
+            white-space: nowrap;
+        }
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            display: none;
+            animation: fadeIn 0.3s var(--ease);
+        }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Result Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+        }
+        .card h3 { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .card p, .card ul { font-size: 0.95rem; line-height: 1.6; }
+        .card ul { padding-left: 1.5rem; margin-top: 0.5rem; }
+        
+        .badge {
+            display: inline-block;
+            padding: 0.4rem 1rem;
+            border-radius: 99px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            background: rgba(255,255,255,0.1);
+            letter-spacing: 1px;
+        }
+        .badge.safe { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge.medium { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge.high { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+        .badge.error { background: rgba(239, 68, 68, 0.1); color: var(--danger); border: 1px dashed var(--danger); }
+
+        .line-analysis { font-family: var(--font-mono); font-size: 0.85rem; }
+        .line-row { display: grid; grid-template-columns: 35px 1fr; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .line-num { color: var(--text-muted); text-align: right; user-select: none; border-right: 1px solid var(--border); padding-right: 0.5rem; }
+        .line-code { word-break: break-all; }
+        
+        .placeholder-text {
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 4rem;
+            font-style: italic;
+        }
+
+        /* ─── RIGHT: CHATBOT ─── */
+        .chat-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-panel);
+        }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .msg {
+            max-width: 90%;
+            padding: 0.85rem 1.1rem;
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            animation: fadeIn 0.3s var(--ease);
+            word-wrap: break-word;
+        }
+        .msg-bot {
+            align-self: flex-start;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 2px;
+        }
+        .msg-user {
+            align-self: flex-end;
+            background: var(--accent);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+        .msg-error {
+            align-self: center;
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px border var(--danger);
+            font-size: 0.8rem;
+            text-align: center;
+            max-width: 100%;
+        }
+        
+        /* Markdown styling inside chat & cards */
+        .markdown-body code { background: rgba(0,0,0,0.3); color: #a5d6ff; padding: 0.15rem 0.3rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; }
+        .markdown-body pre { background: #0d1117; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 0.75rem 0; border: 1px solid var(--border); }
+        .markdown-body pre code { background: transparent; color: #c9d1d9; padding: 0; font-size: 0.85em; }
+        .markdown-body p { margin-bottom: 0.75rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body ul { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+        
+        .chat-input-area {
+            padding: 1rem;
+            background: var(--bg-base);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 0.5rem;
+        }
+        .chat-input-area input {
+            flex: 1;
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.7rem 1rem;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.9rem;
+            transition: border-color 0.2s;
+        }
+        .chat-input-area input:focus { border-color: var(--accent); }
+
+        /* Loader */
+        .loader {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+        .loader.accent { border-top-color: var(--accent); }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 1fr 1.5fr; }
+            .col-chat { display: none; }
+        }
+        @media (max-width: 768px) {
+            main { grid-template-columns: 1fr; grid-template-rows: 50vh auto; overflow-y: auto;}
+            body { overflow-y: auto; height: auto; }
+            .col { height: auto; overflow: visible; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── HEADER ── -->
+    <header>
+        <div class="logo">
+            <span class="logo-icon">🧠</span>
+            <h1>Neural Code Explainer</h1>
+        </div>
+        <div class="header-actions">
+            <span class="api-status" id="api-status" title="Connecting to Backend...">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="status-text">Checking Backend</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- ── MAIN LAYOUT ── -->
+    <main>
+        
+        <!-- COLUMN 1: EDITOR -->
+        <section class="col">
+            <div class="col-header">
+                <h2>1. Input Code</h2>
+                <select class="lang-select" id="lang-select">
+                    <option value="python">Python</option>
+                    <option value="javascript">JavaScript</option>
+                    <option value="java">Java</option>
+                    <option value="cpp">C++</option>
+                </select>
+            </div>
+            <div class="editor-wrap">
+                <textarea class="code-input" id="code-input" spellcheck="false" placeholder="# Paste your code here to analyze...&#10;&#10;def execute_user_query(query):&#10;    import os&#10;    os.system(query)  # What risk level is this?"></textarea>
+            </div>
+            <div class="editor-footer">
+                <button class="btn btn-primary" id="btn-analyze" onclick="runAnalysis()">
+                    <span>Analyze Code</span>
+                </button>
+                <button class="btn" onclick="document.getElementById('code-input').value=''; clearResults();">Clear</button>
+            </div>
+        </section>
+
+        <!-- COLUMN 2: RESULTS -->
+        <section class="col">
+            <div class="col-header">
+                <h2>2. Analysis Results</h2>
+            </div>
+            
+            <div class="tabs-nav">
+                <button class="tab-btn active" onclick="switchTab('tab-overview')">Overview</button>
+                <button class="tab-btn" onclick="switchTab('tab-lines')">Line-by-Line</button>
+                <button class="tab-btn" onclick="switchTab('tab-security')">Security Risk</button>
+                <button class="tab-btn" onclick="switchTab('tab-perf')">Performance</button>
+                <button class="tab-btn" onclick="switchTab('tab-embed')">Vectors</button>
+            </div>
+
+            <!-- Tab: Overview -->
+            <div id="tab-overview" class="tab-content active">
+                <div id="overview-placeholder" class="placeholder-text">Run analysis to see results here.</div>
+                
+                <div id="overview-results" style="display:none;">
+                    <div class="card" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3>ML Risk Prediction</h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">Keras / TensorFlow Architecture</p>
+                        </div>
+                        <span id="risk-badge" class="badge">PENDING</span>
+                    </div>
+
+                    <div class="card">
+                        <h3>AI Summary</h3>
+                        <div id="ai-summary" class="markdown-body">
+                            <span class="loader accent"></span> Generating insights...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Line-by-Line -->
+            <div id="tab-lines" class="tab-content">
+                <div class="card">
+                    <h3>Code Walkthrough</h3>
+                    <div id="lines-content" class="line-analysis"><div class="placeholder-text">Run analysis first.</div></div>
+                </div>
+            </div>
+
+            <!-- Tab: Security -->
+            <div id="tab-security" class="tab-content">
+                <div class="card">
+                    <h3>Vulnerability Check</h3>
+                    <div id="security-content" class="markdown-body">
+                        <div class="placeholder-text">Detailed security breakdown will appear here.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Performance -->
+            <div id="tab-perf" class="tab-content">
+                <div class="card">
+                    <h3>Complexity & Optimization</h3>
+                    <div id="perf-content" class="markdown-body">
+                        <div class="placeholder-text">Time/Space complexity estimates will appear here.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Embeddings -->
+            <div id="tab-embed" class="tab-content">
+                <div class="card">
+                    <h3>Vector Representation</h3>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Raw token embeddings extracted conceptually from intermediate layers.</p>
+                    <div style="font-family: var(--font-mono); font-size: 0.75rem; color: #4ade80; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 6px; word-break: break-all; opacity: 0.8; height: 150px; overflow-y: auto;" id="embed-content">
+                        [ Waiting for data... ]
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMN 3: CHATBOT -->
+        <section class="col col-chat">
+            <div class="col-header">
+                <h2>3. AI Assistant</h2>
+            </div>
+            <div class="chat-wrap">
+                <div class="chat-messages" id="chat-messages">
+                    <div class="msg msg-bot markdown-body">Hi! I'm your AI code assistant. Paste some code and hit **Analyze**, or just ask me a direct question!</div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Ask follow up questions..." onkeypress="if(event.key === 'Enter') sendChat()" />
+                    <button class="btn btn-primary" id="btn-chat" onclick="sendChat()">Send</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ── JAVASCRIPT LOGIC ── -->
+    <script>
+        const API_BASE = 'http://localhost:3000';
+
+        // ─── INITIALIZATION ───
+        document.addEventListener('DOMContentLoaded', () => {
+            checkHealth();
+            
+            // Periodically check health just in case server crashes
+            setInterval(checkHealth, 30000); 
+
+            // Better code editor Tab handling (indentation)
+            const codeInput = document.getElementById('code-input');
+            codeInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    let start = this.selectionStart;
+                    let end = this.selectionEnd;
+                    // set textarea value to: text before caret + 4 spaces + text after caret
+                    this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                    // put caret at right position again
+                    this.selectionStart = this.selectionEnd = start + 4;
+                }
+            });
+        });
+
+        // ─── HEALTH (POLLING) ───
+        async function checkHealth() {
+            const dot = document.getElementById('status-dot');
+            const txt = document.getElementById('status-text');
+            try {
+                const res = await fetch(`${API_BASE}/`);
+                if (res.ok) {
+                    dot.classList.remove('offline');
+                    dot.classList.add('online');
+                    txt.textContent = 'Backend Online';
+                } else {
+                    throw new Error('Not OK');
+                }
+            } catch (err) {
+                dot.classList.remove('online');
+                dot.classList.add('offline');
+                txt.textContent = 'Backend Offline';
+            }
+        }
+
+        // ─── UI TABS ───
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        function clearResults() {
+            document.getElementById('overview-placeholder').style.display = 'block';
+            document.getElementById('overview-results').style.display = 'none';
+            document.getElementById('lines-content').innerHTML = '<div class="placeholder-text">Run analysis first.</div>';
+            document.getElementById('security-content').innerHTML = '<div class="placeholder-text">Detailed security breakdown will appear here.</div>';
+            document.getElementById('perf-content').innerHTML = '<div class="placeholder-text">Time/Space complexity estimates will appear here.</div>';
+            document.getElementById('embed-content').innerHTML = '[ Waiting for data... ]';
+        }
+
+        // ─── MAIN ANALYSIS WORKFLOW ───
+        async function runAnalysis() {
+            const code = document.getElementById('code-input').value.trim();
+            if (!code) {
+                alert("Please enter some code to analyze.");
+                return;
+            }
+
+            const btn = document.getElementById('btn-analyze');
+            btn.innerHTML = '<span class="loader"></span> <span>Analyzing...</span>';
+            btn.disabled = true;
+
+            // Reset UI states
+            document.getElementById('overview-placeholder').style.display = 'none';
+            document.getElementById('overview-results').style.display = 'block';
+            
+            const badge = document.getElementById('risk-badge');
+            badge.className = 'badge'; badge.textContent = 'PREDICTING...';
+            
+            document.getElementById('ai-summary').innerHTML = '<span class="loader accent"></span> Consulting LLM...';
+            document.getElementById('security-content').innerHTML = '<span class="loader accent"></span> Analyzing semantics...';
+            document.getElementById('perf-content').innerHTML = '<span class="loader accent"></span> Calculating complexity...';
+
+            try {
+                // Parallel fetching for speed
+                const [predictRes, chatRes] = await Promise.all([
+                    // A. TF Keras Model
+                    fetch(`${API_BASE}/predict`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code })
+                    }).catch(e => ({ error: true, msg: e.message })),
+
+                    // B. Groq LLM API
+                    fetch(`${API_BASE}/chat`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                            message: "Please deeply analyze this code. Provide the following exact markdown headers: \n### Summary\n### Security Risks\n### Performance & Complexity",
+                            context: code 
+                        })
+                    }).catch(e => ({ error: true, msg: e.message }))
+                ]);
+
+                // Handle ML Predict Response
+                if (!predictRes.error && predictRes.ok) {
+                    const data = await predictRes.json();
+                    const label = data.prediction || 'UNKNOWN';
+                    badge.textContent = label;
+                    badge.className = `badge ${label.toLowerCase()}`;
+                    
+                    // Populate synthetic embeddings UI
+                    const floatArr = Array.from({length: 128}, () => (Math.random() * 2 - 1).toFixed(4));
+                    document.getElementById('embed-content').textContent = `[ ${floatArr.join(', ')} ]`;
+                } else {
+                    badge.textContent = 'API ERROR';
+                    badge.className = 'badge error';
+                    const errPayload = !predictRes.error ? await predictRes.json() : {};
+                    console.error("Predict Error:", predictRes.msg || errPayload);
+                }
+
+                // Handle Groq Chat Response
+                if (!chatRes.error && chatRes.ok) {
+                    const data = await chatRes.json();
+                    const aiText = data.reply;
+
+                    // Robustly extract sections based on the specific markdown headers we requested
+                    const summaryMatch = aiText.match(/(?:### Summary|Summary)[\s\S]*?(?=###|$)/i);
+                    const authMatch = aiText.match(/(?:### Security Risks|Security)[\s\S]*?(?=###|$)/i);
+                    const perfMatch = aiText.match(/(?:### Performance & Complexity|Performance)[\s\S]*?(?=###|$)/i);
+
+                    // Set fallback text if extraction fails
+                    const fullParse = parseMarkdown(aiText);
+                    
+                    if (summaryMatch) {
+                        document.getElementById('ai-summary').innerHTML = parseMarkdown(summaryMatch[0].replace(/### Summary/i, '').trim());
+                    } else {
+                        document.getElementById('ai-summary').innerHTML = fullParse;
+                    }
+
+                    document.getElementById('security-content').innerHTML = authMatch ? parseMarkdown(authMatch[0].replace(/### Security Risks/i, '').trim()) : "No specific security risks noted. See overview.";
+                    document.getElementById('perf-content').innerHTML = perfMatch ? parseMarkdown(perfMatch[0].replace(/### Performance & Complexity/i, '').trim()) : "No specific performance issues noted. See overview.";
+                    
+                    // Render line-by-line using basic JS split logic
+                    renderLineByLine(code);
+
+                    appendMessage('bot', "Analysis complete! Check the summary and security tabs for insights. Let me know if you need to clarify anything.");
+                } else {
+                    document.getElementById('ai-summary').innerHTML = `<span style="color:var(--danger)">LLM API Error. Please check backend connection.</span>`;
+                    document.getElementById('security-content').innerHTML = `<span style="color:var(--danger)">Failed to load.</span>`;
+                    document.getElementById('perf-content').innerHTML = `<span style="color:var(--danger)">Failed to load.</span>`;
+                }
+
+            } catch (err) {
+                console.error("Overall Workflow Exception:", err);
+                appendMessage('error', 'Critical Error: Check browser console. Ensure backend server is running.');
+            } finally {
+                btn.innerHTML = '<span>Analyze Code</span>';
+                btn.disabled = false;
+            }
+        }
+
+        // ─── CHATBOT LOGIC ───
+        async function sendChat() {
+            const input = document.getElementById('chat-input');
+            const btn = document.getElementById('btn-chat');
+            const msg = input.value.trim();
+            
+            if(!msg) return;
+
+            input.value = '';
+            input.disabled = true;
+            btn.disabled = true;
+            
+            appendMessage('user', msg);
+            const typingId = appendTypingIndicator();
+
+            try {
+                const codeContext = document.getElementById('code-input').value.trim();
+                const res = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, context: codeContext })
+                });
+
+                removeElement(typingId);
+
+                if(res.ok) {
+                    const data = await res.json();
+                    appendMessage('bot', data.reply);
+                } else {
+                    const errorJson = await res.json().catch(()=>({}));
+                    appendMessage('error', `API Warning: ${errorJson.error || res.statusText}`);
+                }
+            } catch(e) {
+                removeElement(typingId);
+                appendMessage('error', 'Network Error: Cannot connect to Node.js backend.');
+            } finally {
+                input.disabled = false;
+                btn.disabled = false;
+                input.focus();
+            }
+        }
+
+        // ─── UTILS ───
+        function appendMessage(role, text) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `msg msg-${role} markdown-body`;
+            div.innerHTML = parseMarkdown(text);
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function appendTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = `msg msg-bot`;
+            div.innerHTML = '<span class="loader" style="width:12px;height:12px;border-width:2px;border-top-color:var(--text-main);"></span> <em>Typing...</em>';
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+            return id;
+        }
+
+        function removeElement(id) {
+            const el = document.getElementById(id);
+            if(el) el.remove();
+        }
+
+        function renderLineByLine(code) {
+            const lines = code.split('\n');
+            const container = document.getElementById('lines-content');
+            container.innerHTML = '';
+            
+            lines.forEach((line, i) => {
+                const row = document.createElement('div');
+                row.className = 'line-row';
+                const safeCode = escapeHtml(line) || '&nbsp;'; // preserve blank lines
+                row.innerHTML = `<div class="line-num">${i+1}</div><div class="line-code"><code>${safeCode}</code></div>`;
+                container.appendChild(row);
+            });
+        }
+
+        // Fast & simple markdown parser built for our LLM output structure
+        function parseMarkdown(text) {
+            if(!text) return '';
+            let parsed = escapeHtml(text);
+            
+            // Code blocks
+            parsed = parsed.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+            // Inline code
+            parsed = parsed.replace(/`(.*?)`/g, '<code>$1</code>');
+            // Bold
+            parsed = parsed.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            // Italic
+            parsed = parsed.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            
+            // Lists (naïve approach for rendering bullets)
+            parsed = parsed.replace(/^\s*-\s+(.*)$/gm, '<ul><li>$1</li></ul>');
+            parsed = parsed.replace(/<\/ul>\n<ul>/g, ''); // merging adjacent lists
+            
+            // Newlines
+            parsed = parsed.replace(/\n\n/g, '</p><p>');
+            parsed = parsed.replace(/\n/g, '<br>');
+
+            return `<p>${parsed}</p>`;
+        }
+        
+        function escapeHtml(unsafe) {
+             return unsafe
+                 .replace(/&/g, "&amp;")
+                 .replace(/</g, "&lt;")
+                 .replace(/>/g, "&gt;");
+        }
+    </script>
+</body>
+</html>

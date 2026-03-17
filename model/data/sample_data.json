@@ -1,0 +1,122 @@
+[
+  {
+    "code": "def bubble_sort(arr):\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n-i-1):\n            if arr[j] > arr[j+1]:\n                arr[j], arr[j+1] = arr[j+1], arr[j]\n    return arr",
+    "label": "sorting",
+    "explanation": "This is a bubble sort algorithm that repeatedly steps through the list, compares adjacent elements, and swaps them if they are in the wrong order."
+  },
+  {
+    "code": "def factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)",
+    "label": "recursion",
+    "explanation": "This is a recursive function that calculates the factorial of a number by multiplying it with the factorial of (n-1) until the base case n=0 is reached."
+  },
+  {
+    "code": "def binary_search(arr, target):\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return -1",
+    "label": "searching",
+    "explanation": "This is a binary search algorithm that finds the position of a target value in a sorted array by repeatedly dividing the search interval in half."
+  },
+  {
+    "code": "def fibonacci(n):\n    if n <= 1:\n        return n\n    dp = [0] * (n + 1)\n    dp[1] = 1\n    for i in range(2, n + 1):\n        dp[i] = dp[i-1] + dp[i-2]\n    return dp[n]",
+    "label": "dynamic_programming",
+    "explanation": "This function computes the nth Fibonacci number using dynamic programming with a bottom-up tabulation approach, storing intermediate results in an array."
+  },
+  {
+    "code": "def linear_search(arr, target):\n    for i in range(len(arr)):\n        if arr[i] == target:\n            return i\n    return -1",
+    "label": "searching",
+    "explanation": "This is a linear search that sequentially checks each element in the list until a match is found or the entire list has been searched."
+  },
+  {
+    "code": "def selection_sort(arr):\n    for i in range(len(arr)):\n        min_idx = i\n        for j in range(i+1, len(arr)):\n            if arr[j] < arr[min_idx]:\n                min_idx = j\n        arr[i], arr[min_idx] = arr[min_idx], arr[i]\n    return arr",
+    "label": "sorting",
+    "explanation": "This is a selection sort algorithm that divides the input into sorted and unsorted regions, repeatedly selecting the smallest element from the unsorted region."
+  },
+  {
+    "code": "def tower_of_hanoi(n, source, target, auxiliary):\n    if n == 1:\n        print(f'Move disk 1 from {source} to {target}')\n        return\n    tower_of_hanoi(n-1, source, auxiliary, target)\n    print(f'Move disk {n} from {source} to {target}')\n    tower_of_hanoi(n-1, auxiliary, target, source)",
+    "label": "recursion",
+    "explanation": "This is the Tower of Hanoi recursive solution that moves n disks from source to target using an auxiliary peg, following the rule that only one disk can be moved at a time."
+  },
+  {
+    "code": "def knapsack(W, weights, values, n):\n    dp = [[0 for _ in range(W + 1)] for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        for w in range(1, W + 1):\n            if weights[i-1] <= w:\n                dp[i][w] = max(values[i-1] + dp[i-1][w-weights[i-1]], dp[i-1][w])\n            else:\n                dp[i][w] = dp[i-1][w]\n    return dp[n][W]",
+    "label": "dynamic_programming",
+    "explanation": "This is the 0/1 knapsack problem solved with dynamic programming, finding the maximum value that can be put in a knapsack of capacity W."
+  },
+  {
+    "code": "class Node:\n    def __init__(self, data):\n        self.data = data\n        self.next = None\n\nclass LinkedList:\n    def __init__(self):\n        self.head = None\n    def insert(self, data):\n        new_node = Node(data)\n        new_node.next = self.head\n        self.head = new_node",
+    "label": "data_structure",
+    "explanation": "This implements a singly linked list data structure with a Node class and a LinkedList class that supports insertion at the head."
+  },
+  {
+    "code": "class Stack:\n    def __init__(self):\n        self.items = []\n    def push(self, item):\n        self.items.append(item)\n    def pop(self):\n        if not self.is_empty():\n            return self.items.pop()\n    def is_empty(self):\n        return len(self.items) == 0",
+    "label": "data_structure",
+    "explanation": "This implements a stack data structure using a Python list, with push, pop, and is_empty operations following LIFO (Last In, First Out) principle."
+  },
+  {
+    "code": "def merge_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    mid = len(arr) // 2\n    left = merge_sort(arr[:mid])\n    right = merge_sort(arr[mid:])\n    return merge(left, right)\n\ndef merge(left, right):\n    result = []\n    i = j = 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            result.append(left[i])\n            i += 1\n        else:\n            result.append(right[j])\n            j += 1\n    result.extend(left[i:])\n    result.extend(right[j:])\n    return result",
+    "label": "sorting",
+    "explanation": "This is a merge sort algorithm that uses divide-and-conquer to split the array recursively, sort each half, and merge them back in sorted order."
+  },
+  {
+    "code": "def lcs(X, Y):\n    m, n = len(X), len(Y)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if X[i-1] == Y[j-1]:\n                dp[i][j] = dp[i-1][j-1] + 1\n            else:\n                dp[i][j] = max(dp[i-1][j], dp[i][j-1])\n    return dp[m][n]",
+    "label": "dynamic_programming",
+    "explanation": "This computes the Longest Common Subsequence of two strings using dynamic programming with a 2D table to store sub-problem solutions."
+  },
+  {
+    "code": "def dfs(graph, node, visited=None):\n    if visited is None:\n        visited = set()\n    visited.add(node)\n    print(node)\n    for neighbor in graph[node]:\n        if neighbor not in visited:\n            dfs(graph, neighbor, visited)\n    return visited",
+    "label": "graph",
+    "explanation": "This is a Depth-First Search traversal of a graph that visits nodes by going as deep as possible before backtracking, using a set to track visited nodes."
+  },
+  {
+    "code": "from collections import deque\n\ndef bfs(graph, start):\n    visited = set([start])\n    queue = deque([start])\n    while queue:\n        node = queue.popleft()\n        print(node)\n        for neighbor in graph[node]:\n            if neighbor not in visited:\n                visited.add(neighbor)\n                queue.append(neighbor)\n    return visited",
+    "label": "graph",
+    "explanation": "This is a Breadth-First Search traversal that explores all neighbors at the current depth before moving to nodes at the next depth level, using a queue."
+  },
+  {
+    "code": "def quick_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr) // 2]\n    left = [x for x in arr if x < pivot]\n    middle = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    return quick_sort(left) + middle + quick_sort(right)",
+    "label": "sorting",
+    "explanation": "This is a quicksort algorithm that selects a pivot element, partitions the array into elements less than, equal to, and greater than the pivot, then recursively sorts the partitions."
+  },
+  {
+    "code": "def power(base, exp):\n    if exp == 0:\n        return 1\n    if exp % 2 == 0:\n        half = power(base, exp // 2)\n        return half * half\n    return base * power(base, exp - 1)",
+    "label": "recursion",
+    "explanation": "This is a recursive fast exponentiation function that computes base^exp efficiently by squaring when the exponent is even, reducing time complexity to O(log n)."
+  },
+  {
+    "code": "class Queue:\n    def __init__(self):\n        self.items = []\n    def enqueue(self, item):\n        self.items.insert(0, item)\n    def dequeue(self):\n        if not self.is_empty():\n            return self.items.pop()\n    def is_empty(self):\n        return len(self.items) == 0",
+    "label": "data_structure",
+    "explanation": "This implements a queue data structure using a Python list with enqueue and dequeue operations following FIFO (First In, First Out) principle."
+  },
+  {
+    "code": "def coin_change(coins, amount):\n    dp = [float('inf')] * (amount + 1)\n    dp[0] = 0\n    for coin in coins:\n        for x in range(coin, amount + 1):\n            dp[x] = min(dp[x], dp[x - coin] + 1)\n    return dp[amount] if dp[amount] != float('inf') else -1",
+    "label": "dynamic_programming",
+    "explanation": "This solves the coin change problem using dynamic programming, finding the minimum number of coins needed to make up a given amount."
+  },
+  {
+    "code": "def is_palindrome(s):\n    s = s.lower().replace(' ', '')\n    return s == s[::-1]",
+    "label": "string_manipulation",
+    "explanation": "This function checks if a string is a palindrome by converting to lowercase, removing spaces, and comparing the string with its reverse."
+  },
+  {
+    "code": "def count_vowels(s):\n    vowels = 'aeiouAEIOU'\n    return sum(1 for char in s if char in vowels)",
+    "label": "string_manipulation",
+    "explanation": "This function counts the number of vowels in a string by iterating through each character and checking membership in a vowel set."
+  },
+  {
+    "code": "class BSTNode:\n    def __init__(self, val):\n        self.val = val\n        self.left = None\n        self.right = None\n\ndef insert_bst(root, val):\n    if root is None:\n        return BSTNode(val)\n    if val < root.val:\n        root.left = insert_bst(root.left, val)\n    else:\n        root.right = insert_bst(root.right, val)\n    return root",
+    "label": "data_structure",
+    "explanation": "This implements a Binary Search Tree with a node class and an insert function that places smaller values to the left and larger values to the right."
+  },
+  {
+    "code": "def dijkstra(graph, start):\n    import heapq\n    dist = {node: float('inf') for node in graph}\n    dist[start] = 0\n    pq = [(0, start)]\n    while pq:\n        d, u = heapq.heappop(pq)\n        if d > dist[u]:\n            continue\n        for v, w in graph[u]:\n            if dist[u] + w < dist[v]:\n                dist[v] = dist[u] + w\n                heapq.heappush(pq, (dist[v], v))\n    return dist",
+    "label": "graph",
+    "explanation": "This implements Dijkstra's shortest path algorithm using a min-heap priority queue to find the shortest distances from a start node to all other nodes in a weighted graph."
+  },
+  {
+    "code": "def matrix_multiply(A, B):\n    rows_A, cols_A = len(A), len(A[0])\n    rows_B, cols_B = len(B), len(B[0])\n    result = [[0] * cols_B for _ in range(rows_A)]\n    for i in range(rows_A):\n        for j in range(cols_B):\n            for k in range(cols_A):\n                result[i][j] += A[i][k] * B[k][j]\n    return result",
+    "label": "math",
+    "explanation": "This function performs matrix multiplication of two 2D arrays A and B using three nested loops, computing the dot product of rows and columns."
+  },
+  {
+    "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return a\n\ndef lcm(a, b):\n    return abs(a * b) // gcd(a, b)",
+    "label": "math",
+    "explanation": "This implements the Euclidean algorithm to find the Greatest Common Divisor, and uses it to compute the Least Common Multiple of two numbers."
+  }
+]
